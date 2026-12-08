@@ -216,19 +216,36 @@ func startChrome(t *testing.T, chrome string) *devtools {
 	})
 
 	found := make(chan string, 1)
+	exited := make(chan struct{})
+	var mu sync.Mutex
+	var lines []string
 	go func() {
+		defer close(exited)
 		sc := bufio.NewScanner(stderr)
 		for sc.Scan() {
+			mu.Lock()
+			if len(lines) < 50 {
+				lines = append(lines, sc.Text())
+			}
+			mu.Unlock()
 			if _, ws, ok := strings.Cut(sc.Text(), "DevTools listening on "); ok {
 				found <- ws
 			}
 		}
 	}()
+	chromeLog := func() string {
+		mu.Lock()
+		defer mu.Unlock()
+		return strings.Join(lines, "\n")
+	}
 	var browserWS string
+	// Chrome can start slowly on a busy CI runner while the other packages run with -race.
 	select {
 	case browserWS = <-found:
-	case <-time.After(20 * time.Second):
-		t.Fatal("Chrome did not start its DevTools server")
+	case <-exited:
+		t.Fatalf("Chrome stopped before its DevTools server started:\n%s", chromeLog())
+	case <-time.After(60 * time.Second):
+		t.Fatalf("Chrome did not start its DevTools server in 60s:\n%s", chromeLog())
 	}
 	u, err := url.Parse(browserWS)
 	if err != nil {
