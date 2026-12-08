@@ -13,10 +13,12 @@ Bikasend is free and open source (MIT, see `LICENSE`), made by BikaSolutions. Th
 **Out of scope**: scripting, injectable JS, test suites, collections, environments, sync, accounts.
 Say no to these unless the human asks for them.
 
-## Security First (CRITICAL)
+## Security and Privacy First (CRITICAL)
 
-Security comes before features, speed and convenience. This app sends credentials to internal
-APIs, and the site hands out executables to users. A mistake in either is a breach.
+**Security and privacy are the biggest concern in this project.** They come before features,
+speed and convenience. This app sends credentials to internal APIs, and the site hands out
+executables to users. A mistake in either is a breach. When in doubt, choose the option that
+keeps data safer and smaller.
 
 - **Think about security on every change.** Before you write code, ask: what input is untrusted
   here, what secret passes through, what can an attacker reach? Write the answer in the PR.
@@ -25,11 +27,13 @@ APIs, and the site hands out executables to users. A mistake in either is a brea
   `security-auditor` agent (`.agents/agents/security-auditor.md`) and `just security`.
 - **Fix or escalate.** A security finding is never "later". Fix it in the same change, or stop and
   tell the human.
+- **Protect the user's data.** The app works offline, with no account and no telemetry. The site
+  keeps no cookies and logs no IPs. Keep both true (`10-security.md`, "Privacy").
 - The full rules are in `10-security.md`. They override every other rule.
 
 ## Non-negotiables
 
-1. **Security first.** See above and `10-security.md`.
+1. **Security and privacy first.** See above and `10-security.md`.
 2. **Keep the layout.** Mirror the existing structure and idiom (`00-repo.md`).
 3. **Minimal dependencies.** Wails is the only third-party Go module. Everything else is stdlib. No npm, no frontend framework, no CDN. A new dependency needs the human's OK (`00-repo.md`).
 4. **Go does the work, the frontend renders.** Scan, parse and HTTP live in `core`. The webview calls Go through the Wails bindings (`20-frontend.md`).

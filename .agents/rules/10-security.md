@@ -1,7 +1,7 @@
-# Security (CRITICAL)
+# Security and Privacy (CRITICAL)
 
-Security comes first. This rule overrides every other rule. When a feature and a security rule
-conflict, the security rule wins, and you tell the human.
+Security and privacy are the biggest concern in this project. This rule overrides every other
+rule. When a feature and a security or privacy rule conflict, the rule wins, and you tell the human.
 
 ## Public repo
 
@@ -20,6 +20,22 @@ Never suggest reading these files for any purpose.
 
 The threat model (`docs/threat-model.md`) lists every trust boundary and what guards it. A change
 that crosses a boundary updates it in the same PR.
+
+## Privacy
+
+The user's specs, requests, responses and secrets are theirs. The app and the site learn nothing
+about them.
+
+- **No telemetry, no account, no tracking.** The app's only call on its own is the update check,
+  which Settings turns off. A new automatic network call needs the human's OK and a Settings switch.
+- **Nothing leaves the machine but the request the user sends.** No crash reports, usage counts
+  or third-party calls, from Go or the webview.
+- **Keep the least on disk.** History is opt-in, open tabs can be turned off, and both mask
+  secrets (see Desktop app). A new file the app writes needs the same masking and a switch.
+- **The site does not track visitors.** No cookies, analytics, external fonts or scripts. Logs
+  hold the method and a capped path, never IPs, user agents, headers or query strings. Rate-limit
+  buckets live in memory and are evicted. `Referrer-Policy: no-referrer` stays.
+- **No personal data in the repo.** Tests, examples and screenshots use `example.com` and made-up names.
 
 ## Desktop app
 
