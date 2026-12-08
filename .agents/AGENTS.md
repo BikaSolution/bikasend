@@ -181,7 +181,7 @@ Before you tag, audit the site's static text against the code (`90-website-audit
 
 | Symlink | Points to |
 | --- | --- |
-| `CLAUDE.md`, `GEMINI.md` | `.agents/AGENTS.md` |
+| `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` | `.agents/AGENTS.md` |
 | `.claude/rules`, `.claude/skills`, `.claude/agents` | `../.agents/rules`, `../.agents/skills`, `../.agents/agents` |
 | `internal/<svc>/port.go`, `types.go`, `errors.go` | `../../pkg/sdk/<svc>/…` |
 

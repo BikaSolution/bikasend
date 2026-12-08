@@ -101,7 +101,7 @@ A lane or a script runs you with no user present, for example with `claude -p`. 
 
 Grade each finding by [`80-code-review.md`](../rules/80-code-review.md) Severity. A rule that
 marks itself **Blocker** or **Suggestion** in review gets that grade. Skip what that file lists
-under Left to CI.
+under Left to tools.
 
 Every finding has all four parts:
 
@@ -174,6 +174,6 @@ Stop and correct yourself if you notice any of these.
 
 - You are about to cite a rule you did not read in step 3.
 - A Blocker has no rule and no shown bug.
-- You are reporting something that `80-code-review.md` leaves to CI.
+- You are reporting something that `80-code-review.md` leaves to tools.
 - You are asking for a rename of an old name, or a fix to old code the diff did not touch.
 - You are about to edit a file, run tests or run the linters.
