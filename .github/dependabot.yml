@@ -2,6 +2,9 @@ version: 2
 updates:
   # GitHub Actions updates
   - package-ecosystem: github-actions
+    # CI only: no app release (release-please-config.json).
+    commit-message:
+      prefix: ci
     directory: /
     labels:
       - dependencies
@@ -14,6 +17,9 @@ updates:
 
   # Go modules updates
   - package-ecosystem: gomod
+    # Ships in the app: release-please makes it a patch release.
+    commit-message:
+      prefix: deps
     directory: /
     labels:
       - dependencies
@@ -36,6 +42,9 @@ updates:
 
   # The cloudflared image in the site's compose file (tag and digest)
   - package-ecosystem: docker-compose
+    # The download site only: no app release.
+    commit-message:
+      prefix: chore
     directory: /deploy/site
     labels:
       - dependencies
@@ -48,6 +57,9 @@ updates:
 
   # Docker base images (build/site/Dockerfile)
   - package-ecosystem: docker
+    # The download site only: no app release.
+    commit-message:
+      prefix: chore
     directory: /build/site
     labels:
       - dependencies

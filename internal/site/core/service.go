@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -173,9 +174,12 @@ func platform(name string) string {
 	return "Other"
 }
 
-var markdown = strings.NewReplacer("**", "", "__", "", "`", "")
+var (
+	markdown = strings.NewReplacer("**", "", "__", "", "`", "")
+	mdLink   = regexp.MustCompile(`!?\[([^\]]*)\]\([^)\s]*\)`)
+)
 
-// Headings, bullets and paragraphs only; links stay as plain text.
+// Headings, bullets and paragraphs only; a link keeps its text and drops its URL.
 func notes(body string) []site.Note {
 	out := []site.Note{}
 	var para []string
@@ -186,7 +190,7 @@ func notes(body string) []site.Note {
 		}
 	}
 	for line := range strings.Lines(body) {
-		t := markdown.Replace(strings.TrimSpace(line))
+		t := mdLink.ReplaceAllString(markdown.Replace(strings.TrimSpace(line)), "$1")
 		switch {
 		case t == "":
 			flush()

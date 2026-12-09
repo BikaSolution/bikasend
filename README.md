@@ -179,22 +179,23 @@ deploy/site/         docker-compose: site + Cloudflare tunnel
 ## Releasing
 
 ```sh
-just release                  # shows the last release and suggests the next versions
-just release v0.2.0           # tags; CI builds every platform into a draft release
+just release                  # shows the open release PR; merge it on GitHub to release
 just publish v0.2.0           # checks the build, signs the checksums, publishes
 ```
 
-It checks that you are on an up-to-date, clean `main` and that the version is new, runs vet and
-the tests, and asks before it pushes. It then sets the app's version in `wails.json` if needed
-(one commit), and pushes the tag. Tags are protected: once pushed, only an admin can move or
-delete one.
+[release-please](https://github.com/googleapis/release-please) keeps one open release PR. On
+every push to `main` it updates the next version from the commit titles (`feat` → minor, `fix`,
+`perf` and `deps` → patch, a breaking change → major), the changelog and the app's version in
+`wails.json`. `docs`, `ci`, `test` and `chore` commits do not cut a release. Merging the PR tags
+the release, creates a draft with the changelog and starts the build. Tags are protected: once
+pushed, only an admin can move or delete one.
 
 [`release.yml`](.github/workflows/release.yml) builds macOS, Windows and Linux on native
-runners into a draft release with generated notes. If GitHub has no macOS runner free,
+runners into the draft release. If GitHub has no macOS runner free,
 `retry-macos.yml` reruns that job, at most 3 times. `just publish`, run from `main` right after
-`just release`, then checks that the draft holds exactly the expected files, that
-`release.yml` built each one from the tag's commit (`gh attestation verify`) and that GitHub's
-digests match, signs
+the release PR merges, then checks that the tag's commit is on `main`, that the draft holds
+exactly the expected files, that `release.yml` built each one from the tag's commit
+(`gh attestation verify`) and that GitHub's digests match, signs
 `Bikasend-<tag>-SHA256SUMS` with the offline release key and publishes the release. The download
 site picks it up within 5 minutes. The app installs an update only when that signature checks
 out with the public key in [`cmd/bikasend/release.pub`](cmd/bikasend/release.pub).

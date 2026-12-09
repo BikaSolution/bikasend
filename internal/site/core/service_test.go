@@ -16,7 +16,7 @@ import (
 
 const releasesJSON = `[
   {"tag_name": "v0.3.0-rc1", "draft": true, "assets": []},
-  {"tag_name": "v0.2.0", "name": "Second", "body": "## What's Changed\r\n* **Faster** scan by @dev\r\n* Fix \u0060send\u0060\r\n\r\nFull notes\r\nhere", "published_at": "2026-11-01T10:00:00Z",
+  {"tag_name": "v0.2.0", "name": "Second", "body": "## [0.2.0](https://github.com/example/bikasend/compare/v0.1.0...v0.2.0) (2026-11-01)\r\n* **Faster** scan by @dev\r\n* Fix \u0060send\u0060\r\n* **ui:** add tabs ([#12](https://github.com/example/bikasend/issues/12)) ([abc1234](https://github.com/example/bikasend/commit/abc1234))\r\n\r\nFull notes\r\nhere ![shot](https://example.com/a.png)", "published_at": "2026-11-01T10:00:00Z",
    "assets": [
      {"id": 3, "name": "Bikasend-v0.2.0-linux-amd64.zip", "size": 1048576, "digest": "sha256:cc"},
      {"id": 1, "name": "checksums.txt", "size": 10},
@@ -81,9 +81,9 @@ func TestReleases(t *testing.T) {
 		t.Errorf("files = %+v", latest.Files)
 	}
 	wantNotes := []site.Note{
-		{Kind: "h", Text: "What's Changed"},
-		{Kind: "ul", Items: []string{"Faster scan by @dev", "Fix send"}},
-		{Kind: "p", Text: "Full notes here"},
+		{Kind: "h", Text: "0.2.0 (2026-11-01)"},
+		{Kind: "ul", Items: []string{"Faster scan by @dev", "Fix send", "ui: add tabs (#12) (abc1234)"}},
+		{Kind: "p", Text: "Full notes here shot"},
 	}
 	if !reflect.DeepEqual(latest.Notes, wantNotes) {
 		t.Errorf("notes =\n%+v\nwant\n%+v", latest.Notes, wantNotes)

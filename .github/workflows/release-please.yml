@@ -1,0 +1,51 @@
+# Every push to main updates one open release PR: the next version (from the commit titles), the
+# changelog and wails.json. Merging it tags the release, creates the draft and starts release.yml.
+# The maintainer still signs and publishes with `just publish`; the release key never touches CI.
+name: release-please
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Update the release PR, or tag the release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Runs no project code: it reads commit titles and edits version files through the API.
+    permissions:
+      contents: write # the release branch, the tag and the draft release
+      pull-requests: write # open and update the release PR
+    outputs:
+      release_created: ${{ steps.rp.outputs.release_created }}
+      tag_name: ${{ steps.rp.outputs.tag_name }}
+    steps:
+      - id: rp
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  # A tag pushed with the Actions token starts no workflow, so start the build on the tag by hand.
+  build:
+    name: Start the release build
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write # start release.yml on the new tag
+    steps:
+      - name: Start the release build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "tag must look like v1.2.3, got $TAG"; exit 1; }
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG"
