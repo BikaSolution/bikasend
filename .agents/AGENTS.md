@@ -139,7 +139,9 @@ because PRs are squash-merged). Write titles as Conventional Commits so it match
    and uploads `Bikasend-<tag>-<platform>.zip` plus `Bikasend-<tag>-modules.txt`. When GitHub
    assigns no macOS runner, `retry-macos.yml` reruns that job, at most 3 times.
 3. **The human** runs `just publish v0.2.0` from a clean checkout of the tag (`main` right after
-   the release PR merges): it checks that the tag's commit is on `main`, waits for the build,
+   the release PR merges): it checks that the tag's commit is on `main` and is the release commit
+   for that version (the manifest and `wails.json` say it, and it changes only the release files),
+   lists the commits since the last release, waits for the build,
    checks that the draft holds exactly the expected
    files, that `release.yml` built each from the tag's commit (`gh attestation verify`) and
    GitHub's digests, builds the signer from the tag (any change to it since the last release is

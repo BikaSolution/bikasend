@@ -157,7 +157,8 @@ about them.
   `release.yml` on that tag), the release's `create` job (one `gh release create --draft`, skipped
   when the draft exists) and `publish` job can write, and none runs project code. `publish` takes
   exactly one expected file from each build's own artifact, attests and uploads them to the draft.
-  `just publish` signs only a tag whose commit is on `main`. `just publish` signs only files that
+  `just publish` signs only a tag on `main` whose commit is that version's release commit, so an
+  old commit under a new tag (a signed rollback) is refused. `just publish` signs only files that
   `release.yml` attested for that tag's commit, and builds the signer from the tag; review any
   change to `pkg/sign`, `cmd/sign` or the justfile before publishing. Pre-commit hooks are pinned
   to commit SHAs.

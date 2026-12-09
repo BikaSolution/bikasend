@@ -97,9 +97,17 @@ publish version="":
     [ -f "$key" ] || { echo "no signing key at $key (just keygen, or set BIKASEND_SIGNING_KEY)"; exit 1; }
     repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
     commit="$(git rev-list -n 1 "refs/tags/$v")"
-    # A tag can come from CI (release-please); sign only a commit that main already holds.
-    git fetch -q origin main
+    # A tag can come from CI (release-please): sign only a release commit for this very version on main.
+    # An older commit tagged with a new version would be a signed rollback.
+    git fetch -q origin +refs/heads/main:refs/remotes/origin/main
     git merge-base --is-ancestor "$commit" origin/main || { echo "$v points at $commit, which is not on main; not signing"; exit 1; }
+    [ "$(git rev-parse HEAD)" = "$commit" ] || { echo "check out $v first (git checkout $v)"; exit 1; }
+    [ "$(git show "$v:.release-please-manifest.json" | sed -n 's/.*"\.": *"\([^"]*\)".*/\1/p')" = "${v#v}" ] \
+      || { echo "$v: .release-please-manifest.json does not say ${v#v}; not a release commit"; exit 1; }
+    [ "$(git show "$v:cmd/bikasend/wails.json" | sed -n 's/.*"productVersion": *"\([^"]*\)".*/\1/p')" = "${v#v}" ] \
+      || { echo "$v: productVersion in wails.json is not ${v#v}; not a release commit"; exit 1; }
+    extra="$(git diff --name-only "$v^" "$v" | grep -vxE 'CHANGELOG\.md|\.release-please-manifest\.json|cmd/bikasend/wails\.json' || true)"
+    [ -z "$extra" ] || { echo "$v's commit changes more than the release files:"; echo "$extra"; exit 1; }
     files=("Bikasend-$v-linux-amd64.zip" "Bikasend-$v-macos-universal.zip" "Bikasend-$v-modules.txt" "Bikasend-$v-windows-amd64.zip")
     draft_ok() {
       [ "$(gh release view "$v" --repo "$repo" --json isDraft --jq .isDraft)" = true ] || { echo "$v is not a draft release"; return 1; }
@@ -131,6 +139,7 @@ publish version="":
     signer=(pkg/sign cmd/sign justfile go.mod)
     git diff --quiet "$v" -- "${signer[@]}" || { echo "run just publish from a clean checkout of $v: ${signer[*]} differ from the tag"; exit 1; }
     prev="$(git describe --tags --abbrev=0 "$v^" 2>/dev/null || true)"
+    if [ -n "$prev" ]; then echo "Commits in $v since $prev:"; git --no-pager log --format='  %h %an %s' "$prev..$v"; fi
     if [ -n "$prev" ] && ! git diff --quiet "$prev" "$v" -- "${signer[@]}"; then
       git --no-pager diff "$prev" "$v" -- "${signer[@]}"
       read -r -p "The signer or this recipe changed since $prev (diff above). Type 'reviewed' once you have read it: " seen || seen=""

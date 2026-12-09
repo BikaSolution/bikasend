@@ -193,7 +193,8 @@ pushed, only an admin can move or delete one.
 [`release.yml`](.github/workflows/release.yml) builds macOS, Windows and Linux on native
 runners into the draft release. If GitHub has no macOS runner free,
 `retry-macos.yml` reruns that job, at most 3 times. `just publish`, run from `main` right after
-the release PR merges, then checks that the tag's commit is on `main`, that the draft holds
+the release PR merges, then checks that the tag's commit is on `main` and is the release commit
+for that version, that the draft holds
 exactly the expected files, that `release.yml` built each one from the tag's commit
 (`gh attestation verify`) and that GitHub's digests match, signs
 `Bikasend-<tag>-SHA256SUMS` with the offline release key and publishes the release. The download

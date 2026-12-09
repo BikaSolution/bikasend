@@ -56,7 +56,7 @@ crosses one of the trust boundaries below (`10-security.md`).
 | T16 | Denial of service on the site: slow clients, floods from many IPs, huge headers, log floods | Read, write, idle and header timeouts; 16 KB header cap; at most 256 requests in flight, then 503; logged paths capped; container memory, CPU, process and log limits | `pkg/httpserve`, `deploy/site/docker-compose.yml` |
 | T17 | A spoofed `CF-Connecting-IP` dodges the rate limit | The header counts only with `-behind-cloudflare` and only from a private or loopback peer; the container publishes no ports | `pkg/httpserve/ratelimit.go`, `build/site/Dockerfile` |
 | T18 | A file with secrets in the repo ends up in the site image | `.dockerignore` is an allowlist (site source only); the Dockerfile copies only `cmd/site`, `internal/site` and `pkg` | `.dockerignore`, `build/site/Dockerfile` |
-| T13 | Tampered release binary | Built by CI from tags with read-only tokens, uploaded by a separate job; release-please (a pinned third-party Action with write access) may create tags and drafts but never signs, and `just publish` refuses a tag whose commit is not on `main`; released only after the maintainer checks provenance (`release.yml`, the tag's commit, GitHub-hosted runners) and the exact file set, then signs the checksums offline with a signer built from the tag; SHA-256 shown per file; module list attached to each release; signed build provenance per file (`gh attestation verify`) | `.github/workflows/release.yml` |
+| T13 | Tampered release binary | Built by CI from tags with read-only tokens, uploaded by a separate job; release-please (a pinned third-party Action with `contents: write`) never signs; `just publish` signs only a tag on `main` whose own commit is the release commit for that version (manifest and `wails.json` say it, and it changes only the release files), so an old commit under a new tag is refused; released only after the maintainer checks provenance (`release.yml`, the tag's commit, GitHub-hosted runners) and the exact file set, then signs the checksums offline with a signer built from the tag; SHA-256 shown per file; module list attached to each release; signed build provenance per file (`gh attestation verify`) | `.github/workflows/release.yml` |
 | T14 | Compromised GitHub Action or dependency | Actions pinned to commit SHAs; one direct Go module; Dependabot; govulncheck, gosec, monthly audit | `.github/` |
 
 ## Accepted risks
@@ -70,6 +70,12 @@ crosses one of the trust boundaries below (`10-security.md`).
 - **The release key is one file and a passphrase.** Lose them and installed apps cannot update
   until users download a new version by hand; leak them and someone else can sign. Keep a backup
   in a password manager; never in the repo, CI or a shared drive.
+- **The download site does not check release signatures.** It lists any published release.
+  Any token with `contents: write` on the repo can publish one, add or delete assets: the
+  maintainer, and the release-please Action (pinned to a commit SHA). A rogue release would
+  reach first-time downloaders, with its own SHA-256; installed apps refuse it (`checkSignature`).
+  Planned: once the release key exists, the site lists only releases whose `SHA256SUMS.sig`
+  checks out.
 - **`CF-Connecting-IP` is trusted by the rate limiter** when the site runs with `-behind-cloudflare`
   and the peer is private. Safe only while the site container publishes no ports and is reachable
   through the tunnel alone.
