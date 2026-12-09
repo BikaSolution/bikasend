@@ -1,26 +1,33 @@
-# Push a tag like v0.2.0 to build every platform into a draft GitHub release. The maintainer then
-# signs the checksums with the offline release key and publishes it (`just publish v0.2.0`); the
-# download site and the app ignore drafts.
+# Builds every platform into the draft GitHub release for a tag like v0.2.0. release-please.yml
+# starts it on the tag when a release PR merges; pushing a tag by hand still works. The maintainer
+# then signs the checksums with the offline release key and publishes it (`just publish v0.2.0`);
+# the download site and the app ignore drafts.
 name: release
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions: {}
 
 jobs:
   create:
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
+      # release-please already made the draft with its changelog; a published release is never reused.
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --generate-notes --verify-tag
+        run: |
+          draft="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || true)"
+          if [ "$draft" = true ]; then echo "keeping the draft for $TAG"; exit 0; fi
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --generate-notes --verify-tag
 
   # Builds run third-party code (tests, wails), so they get read access only; publish uploads.
   build:

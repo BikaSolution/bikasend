@@ -54,7 +54,7 @@ keeps data safer and smaller.
 | Fuzz the spec parsers | `just fuzz` |
 | Security scan | `just security` (latest govulncheck + gosec) |
 | Build app (this OS) | `just app` → `build/bikasend/bin/` |
-| Release | `just release vX.Y.Z` — checks, asks, tags; CI builds all platforms (see Releases) |
+| Release | Merge the release PR (`just release` shows it), then `just publish vX.Y.Z` (see Releases) |
 | Run download site | `just site` (<http://localhost:8091>; set `GITHUB_TOKEN` for a private repo) |
 | Quick public URL | `just tunnel` (needs `cloudflared`) |
 | Site + named tunnel | `TUNNEL_TOKEN=… GITHUB_TOKEN=… docker compose -f deploy/site/docker-compose.yml up -d --build` |
@@ -106,33 +106,43 @@ pkg/
 build/                           # App icon and Wails platform files; site Dockerfile
 deploy/site/docker-compose.yml   # site + cloudflared (pinned by digest)
 docs/threat-model.md             # Assets, trust boundaries, threats and mitigations
-.github/workflows/               # ci.yml (every PR), release.yml (tags), audit.yml (monthly), retry-macos.yml
+.github/workflows/               # ci.yml (every PR), release-please.yml (release PR), release.yml (tags), audit.yml (monthly), retry-macos.yml
+release-please-config.json, .release-please-manifest.json  # Version rules; the last released version
 .golangci.yaml, .go-arch-lint.yml, .pre-commit-config.yaml
 ```
 
 ## Releases
 
-Pick the version by what changed since the last tag:
+release-please picks the version from the commit titles since the last release (PR titles,
+because PRs are squash-merged). Write titles as Conventional Commits so it matches these rules:
 
-- **A new feature** (anything the user can see or do that they could not before): minor bump,
-  patch to 0. `v0.1.11` → `v0.2.0`.
-- **Only fixes, upgrades** (Go, Wails, dependencies, images) **or docs**: patch bump. `v0.2.0` →
-  `v0.2.1`.
+- **A new feature** (anything the user can see or do that they could not before): `feat:`, a
+  minor bump, patch to 0. `v0.1.11` → `v0.2.0`.
+- **Only fixes or upgrades** that ship in the app: `fix:`, `perf:`, `deps:` (Dependabot's Go
+  modules) or `build:`, a patch bump. `v0.2.0` → `v0.2.1`. `docs:`, `ci:`, `test:`, `refactor:`
+  and `chore:` (Actions and site image bumps) never cut a release on their own.
 - **A breaking change**, one that changes how the system works for people already using it:
   major bump, minor and patch to 0. Examples: a `.bika.json` or settings format old files no
   longer load in, a new way of working such as the `aws` CLI integration, a new required tool
-  or account, dropping a platform, or removing a feature people rely on. Ask the human before a
-  major bump.
+  or account, dropping a platform, or removing a feature people rely on. Mark it `feat!:` or with
+  a `BREAKING CHANGE:` footer. Ask the human before a major bump: they merge the release PR.
 
-1. `just release v0.2.0`: checks the branch, tree and version, runs vet and tests, asks,
-   bumps `productVersion` in `wails.json` if needed, then pushes the tag (UTC timestamps).
-2. `release.yml` creates a **draft** GitHub release with generated notes, builds on native
+1. `release-please.yml` runs on every push to `main` and keeps one open release PR: the version
+   in `.release-please-manifest.json` and `productVersion` in `wails.json`, and `CHANGELOG.md`.
+   GitHub starts no workflow for a PR that Actions opens, so CI runs on `main` after the merge.
+   Before you merge it, audit the site's text against the code (`90-website-audit.md`). Merging
+   it tags the release (`force-tag-creation`), creates a **draft** with the changelog, and
+   starts `release.yml` on the tag (a tag pushed with the Actions token starts nothing itself).
+2. `release.yml` keeps that draft (or creates one for a tag pushed by hand), builds on native
    macOS, Windows and Linux runners (read-only token) with the version, the site URL (repository
    variable `SITE_URL`), the repo and the release public key baked in, then a separate job attests
    and uploads `Bikasend-<tag>-<platform>.zip` plus `Bikasend-<tag>-modules.txt`. When GitHub
    assigns no macOS runner, `retry-macos.yml` reruns that job, at most 3 times.
 3. **The human** runs `just publish v0.2.0` from a clean checkout of the tag (`main` right after
-   `just release`): it waits for the build, checks that the draft holds exactly the expected
+   the release PR merges): it checks that the tag's commit is on `main` and is the release commit
+   for that version (the manifest and `wails.json` say it, and it changes only the release files),
+   lists the commits since the last release, waits for the build,
+   checks that the draft holds exactly the expected
    files, that `release.yml` built each from the tag's commit (`gh attestation verify`) and
    GitHub's digests, builds the signer from the tag (any change to it since the last release is
    shown in full and must be confirmed), signs `Bikasend-<tag>-SHA256SUMS` with the
@@ -146,9 +156,13 @@ Pick the version by what changed since the last tag:
 5. A download goes `/downloads/<tag>/<file>` → GitHub's short-lived signed URL. The site never
    streams files and never exposes its token.
 
-Edit release notes on GitHub; the site renders headings, bullets and paragraphs.
+Edit release notes on GitHub; the site renders headings, bullets and paragraphs, and shows
+only the text of a link.
 
-Before you tag, audit the site's static text against the code (`90-website-audit.md`).
+Before you merge the release PR, audit the site's static text against the code (`90-website-audit.md`).
+
+`cmd/bikasend/release.pub` must hold the public key before the first release PR merges: a build
+without it fails, and the tag stays.
 
 ## How it works
 

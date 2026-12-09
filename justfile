@@ -64,43 +64,11 @@ app:
 run: app
     {{ if os() == "macos" { "open " + bin + "/Bikasend.app" } else { "./" + bin + "/Bikasend" } }}
 
-# Checks first and asks before anything leaves this machine. The tag starts release.yml, which
-# builds every platform. Tags are protected on GitHub: only an admin can move or delete one.
-[doc("Tag a release: just release v0.2.0 (no version shows the next ones)")]
-[positional-arguments]
-release version="":
-    #!/usr/bin/env bash
-    set -euo pipefail
-    last="$(git describe --tags --abbrev=0 2>/dev/null || echo v0.0.0)"
-    feature="$(echo "$last" | awk -F. '{printf "%s.%d.0", $1, $2 + 1}')"
-    fix="$(echo "$last" | awk -F. '{printf "%s.%s.%d", $1, $2, $3 + 1}')"
-    v="${1:-}"
-    if [ -z "$v" ]; then echo "usage: just release $feature (new feature) or just release $fix (fixes, upgrades); last release: $last"; exit 1; fi
-    [[ "$v" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "the version must look like v1.2.3, got $v"; exit 1; }
-    [ "$(git branch --show-current)" = main ] || { echo "release from main only"; exit 1; }
-    [ -z "$(git status --porcelain)" ] || { echo "commit or stash your changes first"; exit 1; }
-    git fetch -q --tags origin main
-    [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "main differs from origin/main: pull or push first"; exit 1; }
-    if git rev-parse -q --verify "refs/tags/$v" >/dev/null || [ -n "$(git ls-remote --tags origin "refs/tags/$v")" ]; then echo "$v already exists"; exit 1; fi
-    [ "$(printf '%s\n%s\n' "$last" "$v" | sort -V | tail -1)" = "$v" ] || { echo "$v is not newer than $last"; exit 1; }
-    [ -s cmd/bikasend/release.pub ] || { echo "cmd/bikasend/release.pub is empty: run just keygen and commit it first, or this build can never update itself"; exit 1; }
-    just --justfile "{{ justfile() }}" vet test
-    file="{{ app_dir }}/wails.json"
-    cur="$(sed -n 's/.*"productVersion": *"\([^"]*\)".*/\1/p' "$file")"
-    echo; echo "Release $v (last: $last) from $(git rev-parse --short HEAD)"
-    [ "$cur" = "${v#v}" ] || echo "  bump $file productVersion $cur -> ${v#v} (new commit on main)"
-    echo "  Site text checked against the code? See .agents/rules/90-website-audit.md"
-    read -r -p "Push $v and start the release build? [y/N] " ok || ok=""
-    case "$ok" in y|Y) ;; *) echo "cancelled, nothing changed"; exit 1 ;; esac
-    if [ "$cur" != "${v#v}" ]; then
-      NEW="${v#v}" perl -pi -e 's/("productVersion":\s*")[^"]*"/${1}$ENV{NEW}"/' "$file"
-      git add "$file"
-      TZ=UTC git commit -q -m "chore(release): $v"
-      git push -q origin main
-    fi
-    TZ=UTC git tag -a "$v" -m "Bikasend $v"
-    git push -q origin "$v"
-    echo "Pushed $v. Follow the build: gh run watch \$(gh run list -w release -L 1 --json databaseId --jq '.[0].databaseId')"
+# release-please.yml keeps one open release PR with the next version and changelog. Merging it
+# tags the release and starts release.yml; then sign and publish with `just publish`.
+[doc("Show the open release PR: merge it on GitHub to release")]
+release:
+    gh pr list --label "autorelease: pending" --json title,url --jq '.[] | .title + "  " + .url'
 
 # The private key never leaves this machine: back up the key file and the passphrase together
 # (a password manager). Commit cmd/bikasend/release.pub; every build after that checks it.
@@ -129,6 +97,17 @@ publish version="":
     [ -f "$key" ] || { echo "no signing key at $key (just keygen, or set BIKASEND_SIGNING_KEY)"; exit 1; }
     repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
     commit="$(git rev-list -n 1 "refs/tags/$v")"
+    # A tag can come from CI (release-please): sign only a release commit for this very version on main.
+    # An older commit tagged with a new version would be a signed rollback.
+    git fetch -q origin +refs/heads/main:refs/remotes/origin/main
+    git merge-base --is-ancestor "$commit" origin/main || { echo "$v points at $commit, which is not on main; not signing"; exit 1; }
+    [ "$(git rev-parse HEAD)" = "$commit" ] || { echo "check out $v first (git checkout $v)"; exit 1; }
+    [ "$(git show "$v:.release-please-manifest.json" | sed -n 's/.*"\.": *"\([^"]*\)".*/\1/p')" = "${v#v}" ] \
+      || { echo "$v: .release-please-manifest.json does not say ${v#v}; not a release commit"; exit 1; }
+    [ "$(git show "$v:cmd/bikasend/wails.json" | sed -n 's/.*"productVersion": *"\([^"]*\)".*/\1/p')" = "${v#v}" ] \
+      || { echo "$v: productVersion in wails.json is not ${v#v}; not a release commit"; exit 1; }
+    extra="$(git diff --name-only "$v^" "$v" | grep -vxE 'CHANGELOG\.md|\.release-please-manifest\.json|cmd/bikasend/wails\.json' || true)"
+    [ -z "$extra" ] || { echo "$v's commit changes more than the release files:"; echo "$extra"; exit 1; }
     files=("Bikasend-$v-linux-amd64.zip" "Bikasend-$v-macos-universal.zip" "Bikasend-$v-modules.txt" "Bikasend-$v-windows-amd64.zip")
     draft_ok() {
       [ "$(gh release view "$v" --repo "$repo" --json isDraft --jq .isDraft)" = true ] || { echo "$v is not a draft release"; return 1; }
@@ -160,6 +139,7 @@ publish version="":
     signer=(pkg/sign cmd/sign justfile go.mod)
     git diff --quiet "$v" -- "${signer[@]}" || { echo "run just publish from a clean checkout of $v: ${signer[*]} differ from the tag"; exit 1; }
     prev="$(git describe --tags --abbrev=0 "$v^" 2>/dev/null || true)"
+    if [ -n "$prev" ]; then echo "Commits in $v since $prev:"; git --no-pager log --format='  %h %an %s' "$prev..$v"; fi
     if [ -n "$prev" ] && ! git diff --quiet "$prev" "$v" -- "${signer[@]}"; then
       git --no-pager diff "$prev" "$v" -- "${signer[@]}"
       read -r -p "The signer or this recipe changed since $prev (diff above). Type 'reviewed' once you have read it: " seen || seen=""
