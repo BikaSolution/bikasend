@@ -278,7 +278,8 @@ func sortedKeys(m map[string]any) []string {
 }
 
 func isYAML(name string) bool {
-	return strings.HasSuffix(name, ".yaml") || strings.HasSuffix(name, ".yml")
+	n := strings.ToLower(name)
+	return strings.HasSuffix(n, ".yaml") || strings.HasSuffix(n, ".yml")
 }
 
 func isSpecName(name string) bool {
@@ -314,7 +315,10 @@ func scanSpecs(fsys fs.FS) ([]bikasend.Spec, *docs, map[string]opDetail, error) 
 
 	var todo []string
 	for _, f := range files {
-		if isYAML(f) && slices.Contains(files, strings.TrimSuffix(strings.TrimSuffix(f, ".yaml"), ".yml")+".json") {
+		stem := strings.TrimSuffix(f, path.Ext(f))
+		if isYAML(f) && slices.ContainsFunc(files, func(g string) bool {
+			return len(g) == len(stem)+5 && strings.HasPrefix(g, stem) && strings.EqualFold(g[len(stem):], ".json")
+		}) {
 			continue
 		}
 		todo = append(todo, f)

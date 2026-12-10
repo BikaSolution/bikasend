@@ -61,14 +61,17 @@ don't use.
   variable references.
   `⌘ +` / `⌘ −` (`Ctrl` on Windows and Linux) change the text size.
 - **Updates you can trust.** The version sits in the top bar and lights up when a new one is out. Click it and
-  Bikasend downloads it for your platform and checks its SHA-256 against both the update site and
-  the GitHub release. It shows you both hashes and asks before it replaces the app and restarts.
+  Bikasend downloads it for your platform, checks its SHA-256 against both the update site and
+  the GitHub release, and checks the release's signature from the offline release key. It shows
+  you the result and asks before it replaces the app and restarts. If any check fails, it deletes
+  the file. Apps before v0.3.0 check only the two hashes.
 - **Secrets stay in memory.** Never written to disk, logs or the web view. Blocked from hosts an
   environment doesn't list unless you confirm the host, from plain http, and from redirects to
   another host or to plain http.
 - **No CORS.** Requests run natively from Go, not from a browser.
-- **Small.** About 10 MB, uses the system web view, works offline. The only call it makes on its
-  own is an update check, which you can turn off in Settings.
+- **Small.** About 10 MB, uses the system web view, works offline. Apart from loading the AWS
+  values your `.bika.json` names, the only call it makes on its own is an update check, which you
+  can turn off in Settings.
 
 ## Variables, environments and AWS
 
@@ -123,7 +126,10 @@ The [docs page](https://send.bikasolutions.co.za/docs) lists every `.bika.json` 
 Get the latest build from the **[Bikasend download site](https://send.bikasolutions.co.za)** or
 from this repo's [Releases](../../releases). Every build comes from CI and has a SHA-256 checksum.
 From v0.1.4 on, each file also has signed build provenance:
-`gh attestation verify <file> --repo BikaSolution/bikasend`.
+`gh attestation verify <file> --repo BikaSolution/bikasend`. From v0.3.0 on, each release also
+has a `SHA256SUMS` file signed with the project's offline release key; check it with
+`go run ./cmd/sign verify -pub cmd/bikasend/release.pub Bikasend-<tag>-SHA256SUMS` (the `.sig`
+next to it).
 
 | Platform | File | Needs |
 | --- | --- | --- |
@@ -131,9 +137,9 @@ From v0.1.4 on, each file also has signed build provenance:
 | Windows 10/11, 64-bit | `Bikasend-<tag>-windows-amd64.zip` | WebView2 runtime (built into Windows 11) |
 | Linux, 64-bit | `Bikasend-<tag>-linux-amd64.zip` | `libgtk-3-0`, `libwebkit2gtk-4.1-0` |
 
-Builds are not signed yet. On macOS, open the app once, then go to **System Settings → Privacy &
+Builds are not code-signed or notarised yet. On macOS, open the app once, then go to **System Settings → Privacy &
 Security → Open Anyway**. On Windows, choose **More info → Run anyway**. Updates you install from
-inside the app are checked against two SHA-256 hashes first (see above).
+inside the app are checked against two SHA-256 hashes and the release signature first (see above).
 
 ## Development
 
@@ -163,6 +169,7 @@ frontend framework, no CDN.
 ```tree
 cmd/bikasend/        Desktop app wiring + wails.json
 cmd/site/            Download site wiring
+cmd/sign/            Release signing tool (just keygen, just publish)
 internal/bikasend/   api (Wails bindings), core (scan, parse, variables, send), frontend
 internal/site/       api (pages, feed, latest.json, downloads), core (cached GitHub releases)
 pkg/sdk/             Service contracts: port.go, types.go, errors.go
@@ -170,6 +177,7 @@ pkg/awscli/          Runs your aws CLI: secrets, parameters, credentials, SSO lo
 pkg/sigv4/           AWS Signature V4, stdlib only
 pkg/github/          GitHub Releases client
 pkg/httpserve/       Stdlib router and rate limiter
+pkg/sign/            Release checksums and their ed25519 signature
 docs/                Threat model
 build/               App icon, Wails platform files, site Dockerfile
 deploy/site/         docker-compose: site + Cloudflare tunnel
@@ -185,7 +193,7 @@ just publish v0.2.0           # checks the build, signs the checksums, publishes
 
 [release-please](https://github.com/googleapis/release-please) keeps one open release PR. On
 every push to `main` it updates the next version from the commit titles (`feat` → minor, `fix`,
-`perf` and `deps` → patch, a breaking change → major), the changelog and the app's version in
+`perf`, `deps` and `build` → patch, a breaking change → major), the changelog and the app's version in
 `wails.json`. `docs`, `ci`, `test` and `chore` commits do not cut a release. Merging the PR tags
 the release, creates a draft with the changelog and starts the build. Tags are protected: once
 pushed, only an admin can move or delete one.

@@ -33,7 +33,7 @@
           <h2>Getting started</h2>
           <ol>
             <li><strong>Download</strong> the zip for your system from the <a href="/#download">download section</a> and unzip it. Compare its SHA-256 with the one shown next to the file: <code>shasum -a 256 &lt;file&gt;</code> on macOS and Linux, <code>Get-FileHash &lt;file&gt;</code> in PowerShell.</li>
-            <li><strong>Run it once.</strong> Builds are not signed yet, so your system warns the first time.
+            <li><strong>Run it once.</strong> Builds are not code-signed or notarised yet, so your system warns the first time.
               <ul>
                 <li>macOS: move <code>Bikasend.app</code> to Applications, open it and close the warning. Go to <strong>System Settings → Privacy &amp; Security</strong> and click <strong>Open Anyway</strong>. On macOS 14 and earlier you can right-click the app and choose <strong>Open</strong>.</li>
                 <li>Windows: choose <strong>More info → Run anyway</strong>. If the window stays blank, install the Microsoft Edge WebView2 runtime. It comes with Windows 11.</li>
@@ -41,8 +41,8 @@
               </ul>
             </li>
             <li><strong>Open a folder.</strong> Click <strong>Open folder…</strong> and pick a repo. Bikasend lists every operation it finds, grouped by tag, and opens the last folder again when it starts. If the folder has a <code>.bika.json</code>, Bikasend asks you to <a href="#bika-json">trust it</a> first.</li>
-            <li><strong>Pick an operation.</strong> Filter by path or summary, toggle methods, or paste a URL to find its operation. The URL, parameters, headers and an example body come filled in. Pick an environment to fill the variables.</li>
-            <li><strong>Send.</strong> Press <kbd>⌘</kbd> <kbd>Enter</kbd> or <kbd>Ctrl</kbd> <kbd>Enter</kbd>; press it again to cancel. You see the status, time, size, headers and body, and every place the response breaks the spec’s schema.</li>
+            <li><strong>Pick an operation.</strong> Filter by path or summary, toggle methods, or paste a URL to find its operation. The URL, parameters, headers and an example body come filled in. Pick an environment to fill the variables. In a JSON body, Bikasend colours the JSON and suggests the schema’s keys and enum values.</li>
+            <li><strong>Send.</strong> Press <kbd>⌘</kbd> <kbd>Enter</kbd> or <kbd>Ctrl</kbd> <kbd>Enter</kbd>; press it again to cancel. You see the status, time, size, headers and body, and every place the response breaks the spec’s schema. Hover a node in the JSON tree to copy its value or its path. <strong>Diff</strong> compares the response with the one before it in that tab.</li>
           </ol>
         </article>
 
@@ -163,7 +163,7 @@
 
         <article id="secrets">
           <h2>Secrets and hosts</h2>
-          <p>Secrets come from four places: values you type into the session, prompts, environment variables, and AWS Secrets Manager or Parameter Store. AWS values load into memory through your own <code>aws</code> CLI and its login. Click <strong>Load secrets</strong>, or <strong>Sign in with AWS SSO</strong> when you are signed out. Bikasend runs the CLI without a shell. When you switch environment, it forgets the AWS values it loaded.</p>
+          <p>Secrets come from four places: values you type into the session, prompts, environment variables, and AWS Secrets Manager or Parameter Store. AWS values load into memory through your own <code>aws</code> CLI and its login. Bikasend loads them when you open or trust the folder, switch environment or save an AWS variable. Click <strong>Load secrets</strong> to load them again, or <strong>Sign in with AWS SSO</strong> when you are signed out. Bikasend runs the CLI without a shell. When you switch environment, it forgets the AWS values it loaded.</p>
           <p>Secrets stay in the app’s memory. They are not written to disk or to a log, and the window shows them masked until you click <strong>Reveal</strong>. History is kept in memory unless you turn on saving in Settings. Open tabs are saved so they come back after a restart (<strong>Reopen tabs on start</strong>, on by default). On disk, both mask secret-looking values; a value under a harmless-looking name is saved as it is, so keep secrets in variables. When a server echoes a request’s secret back, Bikasend masks it in the response.</p>
           <p>Before every request that carries a secret, Bikasend checks where it goes:</p>
           <ul>
@@ -183,8 +183,8 @@
 
         <article id="updates">
           <h2>Updates</h2>
-          <p>When it starts, Bikasend asks this site whether a newer version is out. You can turn that off in Settings; it is the only call the app makes on its own. When an update is out, the version in the top bar changes to <strong>Update to …</strong>. Click it to download the build for your system into your Downloads folder, or your home folder if there is none.</p>
-          <p>Before it offers to install, Bikasend checks the file three ways:</p>
+          <p>When it starts, Bikasend asks this site whether a newer version is out. You can turn that off in Settings. Apart from loading the AWS values your <code>.bika.json</code> names, it is the only call the app makes on its own. When an update is out, the version in the top bar changes to <strong>Update to …</strong>. Click it to download the build for your system into your Downloads folder, or your home folder if there is none.</p>
+          <p>Before it offers to install, Bikasend checks the file three ways (apps before v0.3.0 do only the first two):</p>
           <ol>
             <li>its SHA-256 against the hash this site lists,</li>
             <li>against the hash GitHub lists for the release, and</li>
@@ -209,6 +209,8 @@
               <tr><td><kbd>⌘</kbd> <kbd>+</kbd> / <kbd>⌘</kbd> <kbd>−</kbd></td><td>Larger or smaller text</td></tr>
               <tr><td><kbd>⌘</kbd> <kbd>0</kbd></td><td>Reset the text size</td></tr>
               <tr><td><kbd>⌘</kbd>-click a variable</td><td>Edit that variable</td></tr>
+              <tr><td><kbd>↑</kbd> / <kbd>↓</kbd>, then <kbd>Enter</kbd> or <kbd>Tab</kbd></td><td>Pick a key or value the JSON body suggests</td></tr>
+              <tr><td><kbd>Enter</kbd> / <kbd>Shift</kbd> <kbd>Enter</kbd> in Find</td><td>Next or previous match</td></tr>
               <tr><td><kbd>Esc</kbd></td><td>Close the variables panel or a variable card</td></tr>
             </tbody>
           </table>
