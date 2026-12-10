@@ -119,6 +119,9 @@ func TestParse(t *testing.T) {
 		"yaml/swagger.yaml":           {Data: []byte(swaggerYAML)},
 		"twin/swagger.json":           {Data: []byte(`{"swagger":"2.0","info":{"title":"JSON twin"}}`)},
 		"twin/swagger.yaml":           {Data: []byte("not: [valid")},
+		"upper/OpenAPI.YML":           {Data: []byte(swaggerYAML)},
+		"uptwin/swagger.JSON":         {Data: []byte(`{"swagger":"2.0","info":{"title":"JSON twin"}}`)},
+		"uptwin/swagger.Yaml":         {Data: []byte("not: [valid")},
 		"broken/swagger.json":         {Data: []byte(`{"swagger": `)},
 		"badref/openapi.json":         {Data: []byte(`{"openapi":"3.0.0","paths":{"/x":{"get":{"parameters":[{"$ref":"../../etc/passwd#/x"}]}}}}`)},
 		"conf/openapi-lint.json":      {Data: []byte(`{"rules": {}}`)},
@@ -144,7 +147,7 @@ func TestParse(t *testing.T) {
 		paths = append(paths, p)
 	}
 	slices.Sort(paths)
-	want := []string{"api/pets/openapi.json", "api/swagger.json", "badref/openapi.json", "bidipath/openapi.json", "broken/swagger.json", "ctlpath/openapi.json", "fanout/openapi.json", "hidden/openapi.json", "longpath/openapi.json", "twin/swagger.json", "yaml/swagger.yaml", "zwsppath/openapi.json"}
+	want := []string{"api/pets/openapi.json", "api/swagger.json", "badref/openapi.json", "bidipath/openapi.json", "broken/swagger.json", "ctlpath/openapi.json", "fanout/openapi.json", "hidden/openapi.json", "longpath/openapi.json", "twin/swagger.json", "upper/OpenAPI.YML", "uptwin/swagger.JSON", "yaml/swagger.yaml", "zwsppath/openapi.json"}
 	if !reflect.DeepEqual(paths, want) {
 		t.Fatalf("specs = %v, want %v", paths, want)
 	}
@@ -168,8 +171,10 @@ func TestParse(t *testing.T) {
 	if h := byPath["fanout/openapi.json"].Operations[0].BodyHints; len(h) == 0 || len(h) > maxHints {
 		t.Errorf("fan-out spec must get bounded body hints: %d", len(h))
 	}
-	if y := byPath["yaml/swagger.yaml"]; y.Title != "YAML API" || len(y.Operations) != 1 || y.Operations[0].Summary != "Ping" {
-		t.Errorf("yaml spec = %+v", y)
+	for _, name := range []string{"yaml/swagger.yaml", "upper/OpenAPI.YML"} {
+		if y := byPath[name]; y.Title != "YAML API" || len(y.Operations) != 1 || y.Operations[0].Summary != "Ping" {
+			t.Errorf("%s = %+v", name, y)
+		}
 	}
 
 	s2 := byPath["api/swagger.json"]

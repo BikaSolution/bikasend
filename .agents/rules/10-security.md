@@ -26,8 +26,9 @@ that crosses a boundary updates it in the same PR.
 The user's specs, requests, responses and secrets are theirs. The app and the site learn nothing
 about them.
 
-- **No telemetry, no account, no tracking.** The app's only call on its own is the update check,
-  which Settings turns off. A new automatic network call needs the human's OK and a Settings switch.
+- **No telemetry, no account, no tracking.** The app's only calls on its own are the update check,
+  which Settings turns off, and loading the AWS values a trusted `.bika.json` names, through the
+  user's `aws` CLI. A new automatic network call needs the human's OK and a Settings switch.
 - **Nothing leaves the machine but the request the user sends.** No crash reports, usage counts
   or third-party calls, from Go or the webview.
 - **Keep the least on disk.** History is opt-in, open tabs can be turned off, and both mask
