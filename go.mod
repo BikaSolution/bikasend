@@ -2,7 +2,7 @@ module github.com/BikaSolution/bikasend
 
 go 1.27.4
 
-require github.com/wailsapp/wails/v2 v2.17.1
+require github.com/wailsapp/wails/v2 v2.17.2
 
 require (
 	git.sr.ht/~jackmordaunt/go-toast/v2 v2.0.3 // indirect
