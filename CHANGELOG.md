@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/BikaSolution/bikasend/compare/v0.3.0...v0.3.1) (2026-12-18)
+
+
+### Bug fixes
+
+* Go 1.27.5 for GO-2026-7052, and Wails 2.17.2 ([#35](https://github.com/BikaSolution/bikasend/issues/35)) ([8e0a2ca](https://github.com/BikaSolution/bikasend/commit/8e0a2ca355b16aea33e26b142120ba649ac3f996))
+
 ## [0.3.0](https://github.com/BikaSolution/bikasend/compare/v0.2.1...v0.3.0) (2026-12-10)
 
 
