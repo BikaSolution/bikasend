@@ -757,7 +757,7 @@ func (s *Service) writeConfig(data []byte, create bool) error {
 	if err := s.root.Remove(tmp); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	f, err := s.root.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	f, err := s.root.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644) // #nosec G302 -- .bika.json is shared through git; guardFileValue keeps secret values out.
 	if err != nil {
 		return err
 	}

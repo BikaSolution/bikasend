@@ -666,11 +666,11 @@ func installBundle(zr *zip.Reader, bundle string) error {
 		mode := zf.Mode()
 		switch {
 		case mode.IsDir():
-			if err := root.MkdirAll(name, 0o755); err != nil {
+			if err := root.MkdirAll(name, 0o755); err != nil { // #nosec G301 -- every user on the Mac must open the app bundle.
 				return err
 			}
 		case mode.IsRegular():
-			if err := root.MkdirAll(path.Dir(name), 0o755); err != nil {
+			if err := root.MkdirAll(path.Dir(name), 0o755); err != nil { // #nosec G301 -- every user on the Mac must open the app bundle.
 				return err
 			}
 			perm := os.FileMode(0o644)
