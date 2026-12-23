@@ -145,7 +145,7 @@ inside the app are checked against two SHA-256 hashes and the release signature 
 
 ```sh
 brew install go just
-go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.3
 wails doctor
 ```
 

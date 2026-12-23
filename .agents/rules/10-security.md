@@ -163,7 +163,7 @@ about them.
   `release.yml` attested for that tag's commit, and builds the signer from the tag; review any
   change to `pkg/sign`, `cmd/sign` or the justfile before publishing. Pre-commit hooks are pinned
   to commit SHAs.
-- Pin tool versions (`wails@v2.17.2`), never `@latest`, in CI. `just security` is the exception: a
+- Pin tool versions (`wails@v2.17.3`), never `@latest`, in CI. `just security` is the exception: a
   scanner must be current.
 - Dependabot (`.github/dependabot.yml`) watches Go modules, Actions and the Docker base image.
   Merge its security PRs first.
