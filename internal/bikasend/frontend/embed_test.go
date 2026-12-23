@@ -546,7 +546,8 @@ func TestUI(t *testing.T) {
 	call("enable page events", "Page.enable", nil)
 	call("install the Go bridge", "Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": strings.Replace(bridge, "TOKEN", token, 1)})
 	call("load the app", "Page.navigate", map[string]any{"url": app.URL})
-	waitFor("the app starts with the bridge", `!!document.querySelector('#open') && typeof openFolder === 'function' && !!window.go`)
+	// start() runs on load, which can come late in CI: open the folder only after it has run.
+	waitFor("the app starts with the bridge", `!!document.querySelector('#open') && typeof openFolder === 'function' && !!window.go && state.ws !== null`)
 	rootJSON, _ := json.Marshal(root)
 	must("open the folder", d.eval(fmt.Sprintf("openFolder(%s)", rootJSON), nil))
 	waitFor("the operations are listed", `document.querySelectorAll('button.op').length === 2`)
