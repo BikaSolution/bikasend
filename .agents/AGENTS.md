@@ -63,7 +63,7 @@ keeps data safer and smaller.
 
 ```sh
 brew install go golangci-lint just
-go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.3
 wails doctor                 # checks the platform webview deps
 pip install pre-commit && pre-commit install
 brew install awscli          # optional: AWS secrets, SSM parameters, SigV4
